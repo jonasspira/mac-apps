@@ -20,7 +20,7 @@ app folder has its own `AGENTS.md` (how to build that app) and `README.md`.
 
 ## What doesn't go here
 
-- Web tools. They belong in `jonasspira/jonasspira.github.io`.
+- Web tools. They belong in `jonasspira/spiiira`.
 - Jonas keeps a few Mac-only folders inside his copy of this repository on
   purpose; git ignores them. Never add a new top-level folder to git without
   asking.

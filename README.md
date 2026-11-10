@@ -18,4 +18,4 @@ they still hold the 1.0.0 downloads above. Newer releases appear on this
 repository's [releases page](https://github.com/jonasspira/mac-apps/releases),
 named after the app.
 
-Web tools live in [jonasspira.github.io](https://github.com/jonasspira/jonasspira.github.io).
+Web tools live in [spiiira](https://github.com/jonasspira/spiiira).
