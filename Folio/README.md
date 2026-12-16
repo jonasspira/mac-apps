@@ -2,6 +2,10 @@
 
 Folio keeps a visual library of file and folder references on your Mac. It runs as a standalone SwiftUI app on Apple silicon with macOS 14 or later. It uses no browser, server, or network services.
 
+## Install
+
+Download Folio.zip from the Folio release on GitHub. Unzip it and drag Folio.app to Applications. Folio supports Apple silicon and macOS 14 or later. The app is locally signed and is not notarized by Apple. On first launch, macOS may block it. If so, open System Settings → Privacy & Security and select Open Anyway for Folio, then confirm.
+
 ## Start a library
 
 1. Double-click Folio.app.
