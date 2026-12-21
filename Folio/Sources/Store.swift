@@ -16,6 +16,10 @@ final class Store: ObservableObject {
     @Published private(set) var library = Library()
     @Published var filter = Filter.all
     @Published var search = ""
+    @Published var previewID: String?
+    @Published var showingActivity = false
+    @Published var unavailable = Set<String>()
+    private(set) var names = NameIndex([])
     @Published var editing: Editor?
     @Published var error: String?
     @Published var message = ""
@@ -34,6 +38,7 @@ final class Store: ObservableObject {
         if FileManager.default.fileExists(atPath:url.path) {
             do {
                 library = try Library.read(url)
+                names = NameIndex(library.references)
                 lastSave = try Data(contentsOf:url)
             } catch {
                 blocked = true
@@ -49,6 +54,7 @@ final class Store: ObservableObject {
     }
 
     func navigate(_ choice: Filter = .all) {
+        previewID = nil
         filter = choice
         search = ""
         selecting = false
@@ -56,7 +62,7 @@ final class Store: ObservableObject {
     }
 
     @discardableResult
-    func replace(_ next: Library, _ toast: String = "") -> Bool {
+    func replace(_ next: Library, _ toast: String = "", recordingTimes: Bool = false) -> Bool {
         do {
             guard !blocked else { throw Problem("The existing library could not be read. Saving is disabled to protect it.") }
             let data = try next.data()
@@ -67,8 +73,9 @@ final class Store: ObservableObject {
             } else if lastSave != nil { throw Problem("The saved library moved. Reopen Folio before editing.") }
             try data.write(to:url, options:.atomic)
             lastSave = data
-            previous = library
+            if !recordingTimes { previous = library; names = NameIndex(next.references) }
             library = next
+            if let previewID, !next.references.contains(where: { $0.id == previewID }) { self.previewID = nil }
             selected.formIntersection(Set(next.references.map(\.id)))
             if let id = filter.folder, next.folder(id) == nil { navigate() }
             if case .tag(let tag) = filter, !next.references.contains(where: { $0.tags.contains(tag) }) { navigate() }
@@ -78,7 +85,13 @@ final class Store: ObservableObject {
     }
 
     func undo() {
-        if let previous, replace(previous,"Change undone") { self.previous = nil }
+        guard var previous else { return }
+        let current = Dictionary(uniqueKeysWithValues: library.references.map { ($0.id, $0) })
+        for i in previous.references.indices {
+            let old = previous.references[i]
+            if let live = current[old.id], live.path == old.path { previous.references[i].history = live.history }
+        }
+        if replace(previous,"Change undone") { self.previous = nil }
     }
 
     func change(_ r: Reference, apply: (inout Reference) -> Void) {
@@ -155,6 +168,48 @@ final class Store: ObservableObject {
         return true
     }
 
+    @MainActor
+    func monitor() async {
+        while !Task.isCancelled {
+            guard await checkModifications() else { return }
+            do { try await Task.sleep(for:.seconds(5)) } catch { return }
+        }
+    }
+
+    @MainActor
+    func checkModifications() async -> Bool {
+        let files = library.references.filter { $0.markdown && $0.path.validPath }
+        let stamps = await Task.detached(priority:.utility) {
+            files.compactMap { r in MarkdownFile.modified(r.path).map { (r.id, $0) } }
+        }.value
+        if Task.isCancelled { return false }
+        let dates = Dictionary(uniqueKeysWithValues: stamps)
+        let paths = Dictionary(uniqueKeysWithValues:files.map { ($0.id,$0.path) })
+        let missing = Set(paths.keys).subtracting(dates.keys)
+        if unavailable != missing { unavailable = missing }
+        var next = library
+        for i in next.references.indices {
+            let r = next.references[i]
+            guard paths[r.id] == r.path, let stamp = dates[r.id] else { continue }
+            if var history = r.history {
+                if history.latest != stamp {
+                    history.changes.append(stamp)
+                    next.references[i].history = history
+                }
+            } else {
+                next.references[i].history = FileHistory(baseline:stamp)
+            }
+        }
+        return next == library || replace(next,recordingTimes:true)
+    }
+
+    func copyActivity(_ rows: [ActivityEntry]) {
+        guard !rows.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(rows.map(\.copyLine).joined(separator:"\n"),forType:.string)
+        notify("Activity copied")
+    }
+
     func choose() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -178,6 +233,7 @@ final class Store: ObservableObject {
             guard alert.runModal() == .alertFirstButtonReturn, let url = Self.locate(r) else { return }
             var next = library
             guard let i = next.references.firstIndex(where:{ $0.id == r.id }) else { return }
+            next.references[i].history = nil
             next.references[i].path = url.path
             next.references[i].droppedName = nil
             if replace(next,"Location updated") { NSWorkspace.shared.activateFileViewerSelecting([url]) }

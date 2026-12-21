@@ -3,7 +3,76 @@ import UniformTypeIdentifiers
 
 @main
 struct FolioTests {
-    static func main() throws {
+    @MainActor
+    static func main() async throws {
+        try existingLibraryChecks()
+        try await previewAndHistory()
+        print("[██████████] Folio tests passed")
+    }
+
+    @MainActor
+    static func previewAndHistory() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appending(path:"Folio-v2-\(UUID().uuidString)")
+        let left = root.appending(path:"Atlas/docs/AGENTS.md")
+        let right = root.appending(path:"Beacon/docs/AGENTS.md")
+        for file in [left,right] {
+            try fm.createDirectory(at:file.deletingLastPathComponent(),withIntermediateDirectories:true)
+            try Data("# Project instructions\n".utf8).write(to:file)
+        }
+        let location = root.appending(path:"Library.json")
+        let store = Store(url:location)
+        store.receive([left,right,root],to:nil)
+        let first = store.library.references[0]
+        let second = store.library.references[1]
+        precondition(store.names.locations[first.id] == "Atlas/docs")
+        precondition(store.names.locations[second.id] == "Beacon/docs")
+        precondition(store.names.siblings["agents.md"]?.count == 2)
+
+        let initial = MarkdownFile.modified(left.path)!
+        let preview = try MarkdownFile.preview(first)
+        precondition(preview == "# Project instructions\n" && MarkdownFile.modified(left.path) == initial)
+        precondition((try? MarkdownFile.preview(store.library.references[2])) == nil)
+        let firstCheck = await store.checkModifications()
+        precondition(firstCheck && store.library.references[0].history == FileHistory(baseline:initial))
+        precondition(store.library.references[2].history == nil)
+        store.change(first) { $0.description = "DEMO-123 · Build instructions" }
+        try Data("## Revised\n".utf8).write(to:left,options:.atomic)
+        try fm.setAttributes([.modificationDate:initial.addingTimeInterval(60)],ofItemAtPath:left.path)
+        let changedDate = MarkdownFile.modified(left.path)!
+        let changed = await store.checkModifications()
+        let unchanged = await store.checkModifications()
+        precondition(changed && unchanged)
+        let recorded = store.library.references[0]
+        precondition(recorded.history == FileHistory(baseline:initial,changes:[changedDate]))
+        precondition(store.library.references[1].history?.changes == [])
+        let jira = ActivityEntry(file:recorded,date:changedDate,index:0)
+        precondition(jira.copyLine.contains("DEMO-123") && jira.copyLine.hasSuffix(left.path))
+        store.undo()
+        precondition(store.library.references[0].description.isEmpty && store.library.references[0].history == recorded.history)
+        let reopened = Store(url:location)
+        let reopenedCheck = await reopened.checkModifications()
+        precondition(reopenedCheck && reopened.library == store.library)
+        let serialized = try String(contentsOf:location,encoding:.utf8)
+        precondition(!serialized.contains("## Revised"))
+        try fm.moveItem(at:left,to:root.appending(path:"Relocated.md"))
+        let missingCheck = await reopened.checkModifications()
+        precondition(missingCheck && reopened.unavailable.contains(first.id))
+        precondition(reopened.library.references[0].history == recorded.history)
+        precondition((try? MarkdownFile.preview(first)) == nil)
+
+        let bytes = Data(repeating:65,count:MarkdownFile.previewLimit-1) + Data("𐐀".utf8)
+        try bytes.write(to:right)
+        let clipped = try MarkdownFile.preview(second)
+        precondition(clipped.hasSuffix("[Preview limited to the first 96 KB.]"))
+        precondition((try? Data(contentsOf:right)) == bytes)
+        try "Café".write(to:right,atomically:true,encoding:.utf16)
+        let utf16 = try MarkdownFile.preview(second)
+        precondition(utf16 == "Café")
+        print("[█████████░] Checked duplicate paths, read-only previews and persisted change history")
+    }
+
+    static func existingLibraryChecks() throws {
         let fm = FileManager.default
         let directory = fm.temporaryDirectory.appending(path:"Folio-\(UUID().uuidString)")
         let original = directory.appending(path:"Project & Notes")
@@ -64,7 +133,7 @@ struct FolioTests {
                                   with:"\"kind\":\"file\",\"path\":\"/Example/Draft.md\"")
         try Data(v3.utf8).write(to:backup)
         let old = try Library.read(backup)
-        precondition(old.version == 4 && old.references[0].path == "/Example/Draft.md")
+        precondition(old.version == 5 && old.references[0].path == "/Example/Draft.md")
         var duplicate = lib
         duplicate.references[1].path = file.path
         precondition((try? duplicate.data()) == nil)
@@ -84,6 +153,5 @@ struct FolioTests {
         let damaged = Store(url:location)
         precondition(!damaged.replace(changed))
         precondition((try? String(contentsOf:location,encoding:.utf8)) == "invalid")
-        print("[██████████] Folio tests passed")
     }
 }

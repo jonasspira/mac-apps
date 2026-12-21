@@ -120,6 +120,7 @@ struct SideRail: View {
             }
             Divider()
             VStack(alignment:.leading,spacing:2) {
+                lower("clock.arrow.circlepath","Markdown activity") { store.showingActivity = true }
                 lower(dark ? "sun.max" : "moon",dark ? "Light theme" : "Dark theme") { dark.toggle() }
                 lower("square.and.arrow.down","Import library…") { store.restore() }
                 lower("square.and.arrow.up","Export backup…") { store.backup() }
@@ -173,19 +174,19 @@ struct ReferenceRow: View {
             Button {
                 if store.selecting {
                     if store.selected.contains(r.id) { store.selected.remove(r.id) } else { store.selected.insert(r.id) }
-                } else { store.editing = .reference(r) }
+                } else { store.previewID = r.id }
             } label:{
                 HStack(spacing:10) {
                     if store.selecting { Image(systemName:store.selected.contains(r.id) ? "checkmark.square.fill" : "square") }
                     Image(systemName:r.isFolder ? "folder.fill" : "doc.text")
                         .font(.system(size:list ? 17 : 20)).frame(width:23).foregroundStyle(Color.palette[color])
-                    if list {
+                    if list && store.previewID == nil {
                         Text(r.name).fontWeight(.medium).lineLimit(1).frame(width:175,alignment:.leading)
-                        path
+                        context
                     } else {
                         VStack(alignment:.leading,spacing:5) {
                             Text(r.name).font(.system(size:13,weight:.semibold)).lineLimit(1).truncationMode(.middle)
-                            path
+                            context
                         }
                     }
                     Spacer(minLength:0)
@@ -198,7 +199,7 @@ struct ReferenceRow: View {
                 if r.path.validPath { store.copy([r]) } else { store.reveal(r) }
             }
         }.padding(.horizontal,10).frame(height:list ? 47 : 64)
-            .background(store.selected.contains(r.id) ? Color.selected : hovering ? Color.primary.opacity(0.06) : Color.raised)
+            .background((store.selected.contains(r.id) || store.previewID == r.id) ? Color.selected : hovering ? Color.primary.opacity(0.06) : Color.raised)
             .onHover { hovering = $0 }
             .onDrag {
                 let provider = NSItemProvider()
@@ -223,6 +224,12 @@ struct ReferenceRow: View {
             }
     }
 
+    @ViewBuilder var context: some View {
+        if let location = store.names.locations[r.id], !location.isEmpty {
+            Text(r.description.isEmpty ? location : location + " · " + r.description)
+                .font(.caption).foregroundStyle(Color.muted).lineLimit(1).truncationMode(.middle)
+        } else { path }
+    }
     var path: some View {
         Text(r.subtitle).font(.system(size:11.5,design:.monospaced))
             .foregroundStyle(Color.muted).lineLimit(1).truncationMode(.head)
@@ -268,8 +275,9 @@ struct GroupCard: View {
                     }
                 }.clipShape(.rect(cornerRadius:7)).overlay(RoundedRectangle(cornerRadius:7).stroke(Color.line))
             }
-        }.padding(.horizontal,8).padding(.bottom,8).background(Color.rail,in:.rect(cornerRadius:10))
-            .overlay(RoundedRectangle(cornerRadius:10).stroke(Color.line))
+        }.padding(.horizontal,8).padding(.bottom,8)
+            .background(Color.palette[group.color].opacity(0.14),in:.rect(cornerRadius:10))
+            .overlay(RoundedRectangle(cornerRadius:10).stroke(Color.palette[group.color].opacity(0.48)))
             .modifier(TargetArea(group:group.collection ?? store.filter.folder))
     }
 }

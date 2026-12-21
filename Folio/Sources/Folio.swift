@@ -52,7 +52,12 @@ struct Workspace: View {
             VStack(spacing:0) {
                 header
                 Divider()
-                content(rows)
+                HSplitView {
+                    content(rows).frame(minWidth:405,maxWidth:.infinity)
+                    if let id = store.previewID, let r = lib.references.first(where:{ $0.id == id }) {
+                        Inspector(file:r)
+                    }
+                }
             }.background(Color.base)
         }.ignoresSafeArea(.container,edges:.top)
             .foregroundStyle(Color.ink)
@@ -71,6 +76,8 @@ struct Workspace: View {
                 Button("") { searching = true }.keyboardShortcut("f").hidden()
                 Button("") { searching = true }.keyboardShortcut("k").hidden()
             }
+            .task(id:lib.references.map { [$0.id,$0.path,$0.kind] }) { await store.monitor() }
+            .sheet(isPresented:$store.showingActivity) { ActivitySheet().environmentObject(store) }
             .sheet(item:$store.editing) { editor in
                 EditorView(editor:editor).environmentObject(store).preferredColorScheme(dark ? .dark : .light)
             }

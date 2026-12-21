@@ -122,7 +122,7 @@ struct EditorView: View {
                 TextField("Full path",text:$item.path).font(.system(.body,design:.monospaced))
                 Toggle("Folder",isOn:Binding(get:{item.isFolder},set:{item.kind = $0 ? "directory" : "file"}))
             }
-            TextField("Description",text:$item.description,axis:.vertical).lineLimit(1...3)
+            TextField("Purpose or Jira issue",text:$item.description,axis:.vertical).lineLimit(1...3)
             TextField("Tags, separated by commas",text:$tags)
             TextField("Notes",text:$item.notes,axis:.vertical).lineLimit(2...4)
             Text("Collections").fontWeight(.medium)
@@ -152,6 +152,7 @@ struct EditorView: View {
             item.name = item.name.trimmed
             var seen = Set<String>()
             item.tags = tags.components(separatedBy:",").map(\.trimmed).filter { !$0.isEmpty && seen.insert($0).inserted }
+            item.history = original.path == item.path && original.kind == item.kind ? next.references[i].history : nil
             next.references[i] = item
         case .folder:
             group.name = group.name.trimmed

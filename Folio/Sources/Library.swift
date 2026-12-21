@@ -31,6 +31,7 @@ struct Reference: Codable, Identifiable, Equatable {
     var tags: [String] = []
     var favorite = false
     var folderIds: [String] = []
+    var history: FileHistory?
     var droppedName: String?
     var isFolder: Bool { kind == "directory" }
     var filename: String { path.isEmpty ? (droppedName ?? name) : path.leaf }
@@ -42,7 +43,7 @@ struct Reference: Codable, Identifiable, Equatable {
     }
     static func item(_ url: URL) throws -> Self {
         guard url.isFileURL, url.path.validPath else { throw Problem("Choose a local file or folder with a single-line path.") }
-        // Ask only about the dropped item. Never enumerate a folder or read a Markdown document.
+        // Ask only about the dropped item. Previewing the selected document is a separate action.
         let folder = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? url.hasDirectoryPath
         return Self(path: url.path, name: title(for: url.path), kind: folder ? "directory" : "file")
     }
@@ -59,7 +60,7 @@ struct Reference: Codable, Identifiable, Equatable {
 
 struct Library: Codable, Equatable {
     var schema = "markdown-reference-library"
-    var version = 4
+    var version = 5
     var folders = ["Working docs", "Skills", "Projects", "Reference"].enumerated().map {
         CollectionInfo(name: $0.element, color: $0.offset)
     }
@@ -93,7 +94,7 @@ struct Library: Codable, Equatable {
     }
 
     func validate() throws {
-        guard schema == "markdown-reference-library", version == 4,
+        guard schema == "markdown-reference-library", version == 5,
               folders.count <= 500, references.count <= 10000 else {
             throw Problem("Use a Folio library with up to 500 collections and 10,000 references.")
         }
@@ -141,7 +142,7 @@ struct Library: Codable, Equatable {
         }
         let data = try Data(contentsOf: url)
         var library = try JSONDecoder().decode(Self.self, from: data)
-        if library.version == 3 { library.version = 4 }
+        if [3,4].contains(library.version) { library.version = 5 }
         try library.validate()
         return library
     }
