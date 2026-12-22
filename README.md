@@ -5,7 +5,7 @@ the app does and how to install or build it.
 
 | Folder | App | Download |
 | --- | --- | --- |
-| [`Folio/`](Folio/) | Visual library of Markdown file and folder paths with direct Finder access | [Download Folio 2.0.0](https://github.com/jonasspira/mac-apps/releases/tag/folio-v2.0.0) |
+| [`Folio/`](Folio/) | Visual library of Markdown file and folder paths with direct Finder access | [Download Folio 2.0.0 (.dmg)](https://github.com/jonasspira/mac-apps/releases/download/folio-v2.0.0/Folio.dmg) · [Install](Folio/) |
 | [`Nib/`](Nib/) | Markdown editor, inspired by Lettera | [Nib 1.0.0](https://github.com/jonasspira/Nib/releases/tag/v1.0.0) |
 | [`Tally/`](Tally/) | Notepad calculator, Soulver-style | [Tally 1.0.0](https://github.com/jonasspira/Tally/releases/tag/v1.0.0) |
 | [`Pasties/`](Pasties/) | Menu bar clipboard queue | Build it yourself; see its README |

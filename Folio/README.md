@@ -1,12 +1,17 @@
 # Folio
 
-Folio keeps a visual library of file and folder references on your Mac. It runs as a standalone SwiftUI app on Apple silicon with macOS 14 or later. It uses no browser, server, or network services.
+Folio keeps a visual library of file and folder references on your Mac. Preview Markdown, group files into collections and reveal originals in Finder.
 
-## Install
+## [Download Folio 2.0.0 for Mac (.dmg)](https://github.com/jonasspira/mac-apps/releases/download/folio-v2.0.0/Folio.dmg)
 
-Download [Folio.zip](https://github.com/jonasspira/mac-apps/releases/download/folio-v2.0.0/Folio.zip). Unzip it, quit any running copy of Folio, and drag Folio.app to Applications. Double-click Folio to launch. The app requires Apple silicon and macOS 14 or later.
+Requires an Apple silicon Mac running macOS 14 or later. Install directly in Finder.
 
-Folio is signed locally and has no Apple notarization. If your work Mac removes the download or blocks the app, share the [release page](https://github.com/jonasspira/mac-apps/releases/tag/folio-v2.0.0) with IT for an approved installation method.
+1. If you’re upgrading, quit Folio first. To keep a v1-compatible copy of your library, choose **Export backup** before you quit.
+2. Double-click **Folio.dmg** in Downloads.
+3. Drag **Folio** onto the **Applications** shortcut in the window that opens. Choose **Replace** if you’re upgrading.
+4. Eject **Folio** in Finder, then open **Folio** from Applications. It opens your existing library automatically.
+
+This build is signed locally and Apple hasn’t notarized it. If macOS asks for approval, see [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445). On a managed Mac, contact IT if the download or installation is blocked.
 
 ## Start a library
 
@@ -24,7 +29,7 @@ Collections carry their chosen color across the board. Files with matching names
 
 Open Markdown activity in the sidebar for a library-wide log. Filter by date, file, tag or purpose and click Copy for Jira. The inspector’s Change log shows one file. Folio saves the first known modification time separately. Later changes to that timestamp appear in the log, which uses local time. Checks run about every five seconds while the library window is open. Saves between checks can coalesce, and reopening can recover only the latest modification time. Timestamps do not measure time spent working.
 
-To update an installed v1, quit Folio, then replace Folio.app with the new copy. The new app opens the same local library and upgrades its format on save. Export a backup before switching if you plan to return to v1. Version 2 backups include recorded timestamps.
+Folio upgrades the library format on save. Version 2 backups include recorded timestamps.
 
 ## Use an existing browser library
 
@@ -36,8 +41,10 @@ References first added in the browser may have only a name. Use Choose original 
 
 The library lives in `~/Library/Application Support/Folio/Library.json`. Use Export backup to save a private copy of your paths and notes. File contents are never included. The browser and Mac libraries are independent after import.
 
-## Build locally
+## Build from source (optional)
 
 The release also includes [just the Folio source](https://github.com/jonasspira/mac-apps/releases/download/folio-v2.0.0/Folio-2.0.0-source.zip). Unzip it to get the Folio folder.
 
 On an Apple silicon Mac with Xcode command line tools, run `./build.sh` from this folder. Open `build/Folio.app`. The build signs locally and does not install or replace anything in Applications. Run `./test.sh` for temporary-file tests.
+
+To package an existing build for distribution, run `./package-dmg.sh` from this folder. It creates `build/Folio.dmg` with the app and an Applications shortcut.
