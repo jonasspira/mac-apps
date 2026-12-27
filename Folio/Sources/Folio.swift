@@ -173,7 +173,7 @@ struct Workspace: View {
                         LazyVStack(spacing:0) {
                             ForEach(items) { r in
                                 if items.first?.id != r.id { Divider() }
-                                ReferenceRow(r:r,color:r.folderIds.first.flatMap(lib.folder)?.color ?? 6,list:true)
+                                ReferenceRow(r:r,color:(store.filter.folder ?? r.folderIds.first).flatMap(lib.folder)?.tint ?? Color.muted,list:true)
                             }
                         }.clipShape(.rect(cornerRadius:8)).overlay(RoundedRectangle(cornerRadius:8).stroke(Color.line))
                     }

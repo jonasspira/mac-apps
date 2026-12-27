@@ -18,6 +18,10 @@ extension Color {
     static var palette: [Color] { Array(theme.colors.dropFirst(5)) + [.muted] }
 }
 
+extension CollectionInfo {
+    var tint: Color { fixedRGB.map(Color.init(hex:)) ?? Color.palette[color] }
+}
+
 struct FolioButton: ButtonStyle {
     var primary = false
     func makeBody(configuration: Configuration) -> some View {
@@ -104,7 +108,7 @@ struct SideRail: View {
                         ActionIcon("plus","New collection") { newFolder() }
                     }.padding(.top,15).padding(.leading,10)
                     ForEach(lib.folders) { f in
-                        nav(.collection(f.id),"folder.fill",Color.palette[f.color])
+                        nav(.collection(f.id),"folder.fill",f.tint)
                             .modifier(TargetArea(group:f.id))
                             .contextMenu {
                                 Button("Edit collection…") { store.editing = .folder(f) }
@@ -170,7 +174,7 @@ struct SideRail: View {
 struct ReferenceRow: View {
     @EnvironmentObject var store: Store
     let r: Reference
-    let color: Int
+    let color: Color
     let list: Bool
     @State private var hovering = false
 
@@ -184,7 +188,7 @@ struct ReferenceRow: View {
                 HStack(spacing:10) {
                     if store.selecting { Image(systemName:store.selected.contains(r.id) ? "checkmark.square.fill" : "square") }
                     Image(systemName:r.isFolder ? "folder.fill" : "doc.text")
-                        .font(.system(size:list ? 17 : 20)).frame(width:23).foregroundStyle(Color.palette[color])
+                        .font(.system(size:list ? 17 : 20)).frame(width:23).foregroundStyle(color)
                     if list && store.previewID == nil {
                         Text(r.name).fontWeight(.medium).lineLimit(1).frame(width:175,alignment:.leading)
                         context
@@ -204,7 +208,7 @@ struct ReferenceRow: View {
                 } label:{
                     HStack(spacing:-3) {
                         ForEach(r.folderIds.prefix(3),id:\.self) { id in
-                            Circle().fill(Color.palette[store.library.folder(id)?.color ?? 6]).frame(width:10,height:10)
+                            Circle().fill(store.library.folder(id)?.tint ?? Color.muted).frame(width:10,height:10)
                         }
                         Text(String(r.folderIds.count)).font(.caption).padding(.leading,6)
                     }
@@ -264,11 +268,12 @@ struct ReferenceRow: View {
 struct GroupCard: View {
     @EnvironmentObject var store: Store
     let group: SectionData
+    var tint: Color { group.collection.flatMap(store.library.folder)?.tint ?? Color.palette[group.color] }
     @Binding var board: Bool
     var body: some View {
         VStack(spacing:0) {
             HStack(spacing:8) {
-                Image(systemName: "folder.fill").foregroundStyle(Color.palette[group.color]).font(.system(size:16))
+                Image(systemName: "folder.fill").foregroundStyle(tint).font(.system(size:16))
                 Button(group.title) {
                     if let id = group.collection { store.navigate(.collection(id)); board = false }
                 }.buttonStyle(.plain).font(.system(size:14,weight:.semibold)).lineLimit(1)
@@ -291,13 +296,13 @@ struct GroupCard: View {
                 LazyVStack(spacing:0) {
                     ForEach(group.rows) { r in
                         if group.rows.first?.id != r.id { Divider() }
-                        ReferenceRow(r:r,color:group.color,list:false)
+                        ReferenceRow(r:r,color:tint,list:false)
                     }
                 }.clipShape(.rect(cornerRadius:7)).overlay(RoundedRectangle(cornerRadius:7).stroke(Color.line))
             }
         }.padding(.horizontal,8).padding(.bottom,8)
-            .background(Color.palette[group.color].opacity(0.14),in:.rect(cornerRadius:10))
-            .overlay(RoundedRectangle(cornerRadius:10).stroke(Color.palette[group.color].opacity(0.48)))
+            .background(tint.opacity(0.14),in:.rect(cornerRadius:10))
+            .overlay(RoundedRectangle(cornerRadius:10).stroke(tint.opacity(0.48)))
             .modifier(TargetArea(group:group.collection ?? store.filter.folder))
     }
 }

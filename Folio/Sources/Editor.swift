@@ -70,17 +70,51 @@ struct EditorView: View {
     var folderForm: some View {
         VStack(alignment:.leading,spacing:14) {
             TextField("Collection name",text:$group.name).textFieldStyle(.roundedBorder)
-            HStack(spacing:12) {
-                Text("Color").fontWeight(.medium)
-                ForEach(0..<Color.palette.count,id:\.self) { i in
-                    Button { group.color = i } label:{
-                        Circle().fill(Color.palette[i]).frame(width:24,height:24)
-                            .overlay(Circle().stroke(Color.ink,lineWidth:group.color == i ? 2 : 0).padding(-3))
-                    }.buttonStyle(.plain).accessibilityLabel("Color " + String(i+1))
+            HStack {
+                Label(group.name.trimmed.isEmpty ? "Collection" : group.name,systemImage:"folder.fill")
+                    .foregroundStyle(group.tint).font(.headline).lineLimit(1)
+                Spacer()
+                Text(group.fixedRGB == nil ? "Follows theme" : "Fixed color").font(.caption)
+            }.padding(12).background(group.tint.opacity(0.14),in:.rect(cornerRadius:8))
+            Text("Theme colors").fontWeight(.medium)
+            HStack(spacing:16) {
+                ForEach(Color.palette.indices,id:\.self) { i in
+                    swatch(Color.palette[i],"Theme color \(i+1)",group.fixedRGB == nil && group.color == i) {
+                        group.color = i
+                        group.fixedRGB = nil
+                    }
                 }
-            }
-            Text("Collections group references without creating or moving folders in Finder.").foregroundStyle(.secondary)
+            }.padding(.leading,4)
+            Divider()
+            Text("Fixed colors").fontWeight(.medium)
+            Text("These colors stay the same when you switch themes.").foregroundStyle(.secondary)
+            LazyVGrid(columns:Array(repeating:GridItem(.flexible()),count:10),spacing:16) {
+                ForEach(Self.swatches.indices,id:\.self) { i in
+                    let entry = Self.swatches[i]
+                    swatch(Color(hex:entry.1),entry.0,group.fixedRGB == entry.1) {
+                        group.fixedRGB = entry.1
+                    }
+                }
+            }.padding(.vertical,4)
         }
+    }
+
+    static let swatches: [(String,Int)] = [
+        ("Poppy",0xff4545), ("Flame",0xff6826), ("Tangerine",0xff9520), ("Honey",0xffc21a), ("Citron",0xd1db12),
+        ("Kiwi",0x88d51c), ("Clover",0x32cf56), ("Jade",0x00c67c), ("Lagoon",0x00c5aa), ("Aqua",0x00ceda),
+        ("Carmine",0xe82d58), ("Watermelon",0xff416a), ("Dragonfruit",0xf23492), ("Orchid",0xe744d4), ("Amethyst",0xb555ff),
+        ("Iris",0x895bff), ("Indigo",0x626aff), ("Cobalt",0x387aff), ("Azure",0x039fff), ("Capri",0x00b8ec),
+        ("Brick",0xcf5540), ("Copper",0xcd7337), ("Ochre",0xc49728), ("Olive",0x93a52d), ("Moss",0x52a748),
+        ("Pine",0x189d79), ("Petrol",0x1696a6), ("Denim",0x5088bd), ("Slate",0x7788a2), ("Titanium",0x92979e)
+    ]
+
+    func swatch(_ color:Color,_ name:String,_ selected:Bool,action:@escaping () -> Void) -> some View {
+        Button(action:action) {
+            Circle().fill(color).frame(width:27,height:27)
+                .overlay { if selected { Image(systemName:"checkmark").font(.caption.bold()).foregroundStyle(.white).padding(3).background(.black.opacity(0.68),in:Circle()) } }
+                .overlay(Circle().stroke(Color.ink,lineWidth:selected ? 2 : 0).padding(-3))
+        }.buttonStyle(.plain).help(name).accessibilityLabel(name)
+            .accessibilityAddTraits(selected ? .isSelected : [])
     }
     var pasteForm: some View {
         VStack(alignment:.leading,spacing:10) {
@@ -132,7 +166,7 @@ struct EditorView: View {
                         Toggle(isOn:Binding(get:{item.folderIds.contains(f.id)},set:{ on in
                             item.folderIds.removeAll { $0 == f.id }
                             if on { item.folderIds.append(f.id) }
-                        })) { Label(f.name,systemImage:"folder.fill").foregroundStyle(Color.palette[f.color]).lineLimit(1) }
+                        })) { Label(f.name,systemImage:"folder.fill").foregroundStyle(f.tint).lineLimit(1) }
                     }
                 }.padding(2)
             }.frame(height:85)

@@ -145,6 +145,14 @@ struct FolioTests {
         try Data(v3.utf8).write(to:backup)
         let old = try Library.read(backup)
         precondition(old.version == 5 && old.references[0].path == "/Example/Draft.md")
+        var tinted = lib
+        precondition(tinted.folders[0].fixedRGB == nil)
+        tinted.folders[0].fixedRGB = 0xff4545
+        try tinted.data().write(to:backup)
+        let restoredColors = try Library.read(backup)
+        precondition(restoredColors == tinted && restoredColors.folders[1].fixedRGB == nil)
+        tinted.folders[0].fixedRGB = nil
+        precondition(tinted == lib)
         var duplicate = lib
         duplicate.references[1].path = file.path
         precondition((try? duplicate.data()) == nil)

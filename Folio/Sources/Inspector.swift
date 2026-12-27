@@ -28,7 +28,7 @@ struct Inspector: View {
                     HStack {
                         ForEach(file.folderIds.compactMap(store.library.folder)) { group in
                             Button(group.name) { store.navigate(.collection(group.id)) }
-                                .buttonStyle(.plain).padding(5).background(Color.palette[group.color].opacity(0.28),in:Capsule())
+                                .buttonStyle(.plain).padding(5).background(group.tint.opacity(0.28),in:Capsule())
                         }
                         ForEach(file.tags,id:\.self) { tag in Text(tag).foregroundStyle(Color.link) }
                     }.font(.caption)

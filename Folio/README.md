@@ -2,7 +2,7 @@
 
 Folio keeps a visual library of file and folder references on your Mac. Preview Markdown, group files into collections and reveal originals in Finder.
 
-## [Download Folio 3.0.0 for Mac (.dmg)](https://github.com/jonasspira/mac-apps/releases/download/folio-v3.0.0/Folio.dmg)
+## [Download Folio 3.1.0 for Mac (.dmg)](https://github.com/jonasspira/mac-apps/releases/download/folio-v3.1.0/Folio.dmg)
 
 Requires an Apple silicon Mac running macOS 14 or later. Install directly in Finder.
 
@@ -12,6 +12,10 @@ Requires an Apple silicon Mac running macOS 14 or later. Install directly in Fin
 4. Eject **Folio** in Finder, then open **Folio** from Applications. It opens your existing library automatically.
 
 This build is signed locally and Apple hasn’t notarized it. If macOS asks for approval, see [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445). On a managed Mac, contact IT if the download or installation is blocked.
+
+## Collection colors
+
+Choose **Edit collection** from the collection’s **…** menu. Select one of 30 **Fixed colors** to keep that collection’s color across all five themes, or choose **Theme colors** to follow the active theme. Click **Save**. Fixed colors travel with your library backup.
 
 ## New in Folio 3
 
@@ -53,7 +57,7 @@ The library lives in `~/Library/Application Support/Folio/Library.json`. Use Exp
 
 ## Build from source (optional)
 
-The release also includes [just the Folio source](https://github.com/jonasspira/mac-apps/releases/download/folio-v3.0.0/Folio-3.0.0-source.zip). Unzip it to get the Folio folder.
+The release also includes [just the Folio source](https://github.com/jonasspira/mac-apps/releases/download/folio-v3.1.0/Folio-3.1.0-source.zip). Unzip it to get the Folio folder.
 
 On an Apple silicon Mac with Xcode command line tools, run `./build.sh` from this folder. Open `build/Folio.app`. The build signs locally and does not install or replace anything in Applications. Run `./test.sh` for temporary-file tests.
 

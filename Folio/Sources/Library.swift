@@ -19,6 +19,7 @@ struct CollectionInfo: Codable, Identifiable, Equatable {
     var id = UUID().uuidString
     var name: String
     var color: Int
+    var fixedRGB: Int?
 }
 
 struct Reference: Codable, Identifiable, Equatable {
@@ -102,7 +103,8 @@ struct Library: Codable, Equatable {
         var ids = Set<String>(), names = Set<String>(), paths = Set<String>()
         for f in folders {
             guard !f.id.isEmpty, ids.insert(f.id).inserted, !f.name.trimmed.isEmpty, f.name.count <= 2000,
-                  names.insert(f.name.trimmed.lowercased()).inserted, (0...6).contains(f.color) else {
+                  names.insert(f.name.trimmed.lowercased()).inserted, (0...6).contains(f.color),
+                  (0...0xffffff).contains(f.fixedRGB ?? 0) else {
                 throw Problem("Each collection needs a unique name and a valid color.")
             }
         }

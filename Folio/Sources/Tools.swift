@@ -275,7 +275,7 @@ struct ConnectionMap:View {
                                     let end = (CGFloat(index)+0.5)*size.height/CGFloat(groups.count)
                                     path.move(to:CGPoint(x:0,y:size.height/2))
                                     path.addCurve(to:CGPoint(x:size.width,y:end),control1:CGPoint(x:size.width/2,y:size.height/2),control2:CGPoint(x:size.width/2,y:end))
-                                    context.stroke(path,with:.color(Color.palette[f.color]),lineWidth:store.previewID == file.id ? 3 : 1.5)
+                                    context.stroke(path,with:.color(f.tint),lineWidth:store.previewID == file.id ? 3 : 1.5)
                                 }
                             }.frame(width:48*zoom,height:CGFloat(groups.count)*40*zoom)
                             VStack(spacing:0) {
@@ -285,7 +285,7 @@ struct ConnectionMap:View {
                                         else { focus = focus == f.id ? "" : f.id }
                                     } label:{
                                         Text(f.name).lineLimit(1).padding(7).frame(width:145*zoom)
-                                            .background(Color.palette[f.color].opacity(focus == f.id ? 0.55 : 0.22),in:.rect(cornerRadius:7))
+                                            .background(f.tint.opacity(focus == f.id ? 0.55 : 0.22),in:.rect(cornerRadius:7))
                                     }.frame(height:40*zoom).help(f.name)
                                 }
                             }
