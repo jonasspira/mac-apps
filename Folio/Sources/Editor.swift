@@ -76,7 +76,7 @@ struct EditorView: View {
                     Button { group.color = i } label:{
                         Circle().fill(Color.palette[i]).frame(width:24,height:24)
                             .overlay(Circle().stroke(Color.ink,lineWidth:group.color == i ? 2 : 0).padding(-3))
-                    }.buttonStyle(.plain).accessibilityLabel(["Blue","Purple","Saffron","Lime","Pink","Teal","Gray"][i])
+                    }.buttonStyle(.plain).accessibilityLabel("Color " + String(i+1))
                 }
             }
             Text("Collections group references without creating or moving folders in Finder.").foregroundStyle(.secondary)
@@ -123,7 +123,7 @@ struct EditorView: View {
                 Toggle("Folder",isOn:Binding(get:{item.isFolder},set:{item.kind = $0 ? "directory" : "file"}))
             }
             TextField("Purpose or Jira issue",text:$item.description,axis:.vertical).lineLimit(1...3)
-            TextField("Tags, separated by commas",text:$tags)
+            TextField("Tags, AI tools or Jira keys, separated by commas",text:$tags)
             TextField("Notes",text:$item.notes,axis:.vertical).lineLimit(2...4)
             Text("Collections").fontWeight(.medium)
             ScrollView {

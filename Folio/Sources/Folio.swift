@@ -3,12 +3,12 @@ import SwiftUI
 @main
 struct FolioApp: App {
     @StateObject private var store = Store()
-    @AppStorage("dark") var dark = true
+    @AppStorage("appearance") var appearance = "Default"
     var body: some Scene {
         Window("Folio",id:"library") {
-            Workspace(dark:$dark)
+            Workspace().id(appearance)
                 .environmentObject(store)
-                .preferredColorScheme(dark ? .dark : .light)
+                .preferredColorScheme(.dark)
                 .frame(minWidth:990,minHeight:620)
                 .onOpenURL { url in if url.isFileURL { store.receive([url],to:nil) } }
         }
@@ -32,14 +32,14 @@ struct FolioApp: App {
 
 struct Workspace: View {
     @EnvironmentObject var store: Store
-    @Binding var dark: Bool
+
     @AppStorage("board") var board = true
     @AppStorage("mode") var mode = Grouping.collection
     @AppStorage("sort") var sort = "My order"
     @FocusState var searching: Bool
     var lib: Library { store.library }
     var rows: [Reference] {
-        let a = lib.filtered(store.filter,query:store.search)
+        let a = lib.filtered(store.filter,query:store.search).filter { store.filter != .missing || store.unavailable.contains($0.id) }
         if sort == "Name" { return a.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
         if sort == "Path" { return a.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending } }
         return a
@@ -47,7 +47,7 @@ struct Workspace: View {
 
     var body: some View {
         HStack(spacing:0) {
-            SideRail(board:$board,dark:$dark)
+            SideRail(board:$board)
             Divider()
             VStack(spacing:0) {
                 header
@@ -74,12 +74,15 @@ struct Workspace: View {
             }
             .background {
                 Button("") { searching = true }.keyboardShortcut("f").hidden()
-                Button("") { searching = true }.keyboardShortcut("k").hidden()
+                Button("") { store.panel = .commands }.keyboardShortcut("k").hidden()
             }
             .task(id:lib.references.map { [$0.id,$0.path,$0.kind] }) { await store.monitor() }
+            .sheet(item:$store.panel) { panel in
+                ToolsPanel(panel:panel).environmentObject(store).preferredColorScheme(.dark)
+            }
             .sheet(isPresented:$store.showingActivity) { ActivitySheet().environmentObject(store) }
             .sheet(item:$store.editing) { editor in
-                EditorView(editor:editor).environmentObject(store).preferredColorScheme(dark ? .dark : .light)
+                EditorView(editor:editor).environmentObject(store).preferredColorScheme(.dark)
             }
             .alert("Folio",isPresented:Binding(get:{ store.error != nil && store.editing == nil },
                                                 set:{ if !$0 { store.error = nil } })) {
@@ -95,7 +98,7 @@ struct Workspace: View {
                     .textFieldStyle(.plain).focused($searching)
                     .onExitCommand { store.search = ""; searching = false }
                 if store.search.isEmpty {
-                    Text("⌘ K").font(.caption).foregroundStyle(Color.muted)
+                    Text("⌘ F").font(.caption).foregroundStyle(Color.muted)
                 } else {
                     Button { store.search = "" } label:{ Image(systemName:"xmark.circle.fill") }.buttonStyle(.plain)
                 }
@@ -117,11 +120,20 @@ struct Workspace: View {
                         .font(.system(size:13)).foregroundStyle(Color.muted)
                 }
                 Spacer()
-                Picker("View",selection:$board) {
-                    Label("Board",systemImage:"rectangle.grid.2x2").tag(true)
-                    Label("List",systemImage:"list.bullet").tag(false)
-                }.labelsHidden().pickerStyle(.segmented).frame(width:155)
+                Picker("View",selection:Binding(get:{ store.mapping ? 2 : board ? 0 : 1 },set:{ value in
+                    store.mapping = value == 2
+                    board = value == 0
+                    store.selecting = false
+                    store.selected.removeAll()
+                })) {
+                    Label("Board",systemImage:"rectangle.grid.2x2").tag(0)
+                    Label("List",systemImage:"list.bullet").tag(1)
+                    Label("Map",systemImage:"point.3.connected.trianglepath.dotted").tag(2)
+                }.labelsHidden().pickerStyle(.segmented).frame(width:203)
             }.padding(.top,22).padding(.bottom,19)
+            if store.mapping {
+                ConnectionMap(items:items)
+            } else {
             HStack(spacing:10) {
                 if board {
                     Picker("Group by",selection:$mode) { ForEach(Grouping.allCases,id:\.self) { Text($0.rawValue).tag($0) } }.fixedSize()
@@ -168,6 +180,7 @@ struct Workspace: View {
                 }.padding(2).padding(.bottom,60)
             }
             if store.selecting { selectionBar(items) }
+            }
         }.padding(.horizontal,28).modifier(TargetArea(group:store.filter.folder))
     }
 

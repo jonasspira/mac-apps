@@ -8,3 +8,5 @@ Read the parent AGENTS.md. This is a native SwiftUI and AppKit library of local 
 - Sources/Folio.swift, Controls.swift and Editor.swift handle the main window, views and editing. Use native controls and dark-first Atlassian-inspired surfaces with blue, purple, saffron and lime accents.
 - Run ./test.sh and ./build.sh in this folder. The scripts use Swift directly. Build output is ignored. Keep personal library data, paths, exports and compiled binaries out of Git.
 - The library is stored in the user’s Application Support folder. Use temporary data for tests. Never replace a real library during a test.
+
+- Tools.swift provides themes, maps, smart filters, comparisons, commands and discovery review. Keep AI discovery manual and local. Only add selected verified paths. Build release images with ./package-dmg.sh after ./build.sh.

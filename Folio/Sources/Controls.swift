@@ -5,22 +5,17 @@ extension Color {
     init(hex: Int) {
         self.init(.sRGB,red:Double(hex >> 16 & 255)/255,green:Double(hex >> 8 & 255)/255,blue:Double(hex & 255)/255)
     }
-    static func surface(_ light: Int, _ dark: Int) -> Color {
-        Color(nsColor:NSColor(name:nil) { appearance in
-            NSColor(Color(hex:appearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua ? dark : light))
-        })
-    }
-    static let base = surface(0xffffff,0x1f1f21)
-    static let rail = surface(0xf8f8f8,0x18191a)
-    static let raised = surface(0xffffff,0x242528)
-    static let ink = surface(0x292a2e,0xe2e3e4)
-    static let muted = surface(0x505258,0xa9abaf)
-    static let line = surface(0xdcdfe4,0x393a3f)
-    static let selected = surface(0xe9f2fe,0x1c2b42)
-    static let link = surface(0x1868db,0x85b8ff)
-    static let bold = surface(0,0xffffff)
-    static let palette = [surface(0x1868db,0x357de8),surface(0xaf59e1,0xbf63f3),
-        Color(hex:0xfca700),surface(0x6a9a23,0x82b536),Color(hex:0xe774bb),Color(hex:0x42b2d7),Color.muted]
+    static var theme: Theme { Theme.current }
+    static var base: Color { theme.colors[0] }
+    static var rail: Color { theme.colors[1] }
+    static var raised: Color { theme.colors[2] }
+    static let ink = Color(hex:0xe2e3e4)
+    static let muted = Color(hex:0xa9abaf)
+    static let line = Color(hex:0x393a3f)
+    static var selected: Color { theme.colors[3] }
+    static var link: Color { theme.colors[4] }
+    static let bold = Color.white
+    static var palette: [Color] { Array(theme.colors.dropFirst(5)) + [.muted] }
 }
 
 struct FolioButton: ButtonStyle {
@@ -79,7 +74,7 @@ struct TargetArea: ViewModifier {
 struct SideRail: View {
     @EnvironmentObject var store: Store
     @Binding var board: Bool
-    @Binding var dark: Bool
+    @AppStorage("rules") var rules = ""
     private var lib: Library { store.library }
     var body: some View {
         VStack(spacing:0) {
@@ -96,6 +91,13 @@ struct SideRail: View {
                     nav(.all,"square.grid.2x2")
                     nav(.favorites,"star")
                     nav(.unsorted,"tray")
+                    nav(.shared,"link")
+                    nav(.recent,"calendar")
+                    nav(.missing,"exclamationmark.triangle")
+                    lower("line.3.horizontal.decrease.circle","Smart collections…") { store.panel = .smart }
+                    ForEach(rules.components(separatedBy:"\n").filter { !$0.isEmpty },id:\.self) { rule in
+                        nav(.smart(rule),"sparkle.magnifyingglass")
+                    }
                     HStack {
                         Text("Collections").font(.system(size:12,weight:.semibold)).foregroundStyle(Color.muted)
                         Spacer()
@@ -121,7 +123,10 @@ struct SideRail: View {
             Divider()
             VStack(alignment:.leading,spacing:2) {
                 lower("clock.arrow.circlepath","Markdown activity") { store.showingActivity = true }
-                lower(dark ? "sun.max" : "moon",dark ? "Light theme" : "Dark theme") { dark.toggle() }
+                lower("doc.on.clipboard","Copy discovery prompt") { store.copyPrompt() }
+                lower("sparkles","AI Discovery…") { store.panel = .discovery }
+                lower("paintpalette","Theme · " + Theme.current.name) { store.panel = .themes }
+                lower("command","Commands    ⌘K") { store.panel = .commands }
                 lower("square.and.arrow.down","Import library…") { store.restore() }
                 lower("square.and.arrow.up","Export backup…") { store.backup() }
                 Label("Stored on this Mac",systemImage:"lock").font(.caption)
@@ -142,7 +147,7 @@ struct SideRail: View {
                 Image(systemName:icon).frame(width:18).foregroundStyle(color ?? (active ? Color.link : .muted))
                 Text(filter.title(in:lib)).fontWeight(active ? .semibold : .regular).lineLimit(1)
                 Spacer(minLength:0)
-                Text("\(lib.references.filter(filter.matches).count)").font(.caption).monospacedDigit()
+                Text("\(filter == .missing ? store.unavailable.count : lib.references.filter(filter.matches).count)").font(.caption).monospacedDigit()
             }.padding(.horizontal,10).frame(height:34)
                 .foregroundStyle(active ? Color.link : .ink)
                 .background(active ? Color.selected : .clear,in:.rect(cornerRadius:6)).contentShape(Rectangle())
@@ -192,6 +197,20 @@ struct ReferenceRow: View {
                     Spacer(minLength:0)
                 }.frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
             }.buttonStyle(.plain).help(r.subtitle)
+            if r.folderIds.count > 1 {
+                Button {
+                    store.previewID = r.id
+                    store.mapping = true
+                } label:{
+                    HStack(spacing:-3) {
+                        ForEach(r.folderIds.prefix(3),id:\.self) { id in
+                            Circle().fill(Color.palette[store.library.folder(id)?.color ?? 6]).frame(width:10,height:10)
+                        }
+                        Text(String(r.folderIds.count)).font(.caption).padding(.leading,6)
+                    }
+                }.buttonStyle(.plain).help(r.folderIds.compactMap { store.library.folder($0)?.name }.joined(separator:", "))
+            }
+            if store.unavailable.contains(r.id) { Image(systemName:"exclamationmark.triangle").foregroundStyle(.orange) }
             ActionIcon(r.favorite ? "star.fill" : "star",r.favorite ? "Remove favorite" : "Favorite",
                        color:r.favorite ? Color.palette[2] : .muted) { store.change(r) { $0.favorite.toggle() } }
             ActionIcon("magnifyingglass.circle",r.path.validPath ? "Show in Finder" : "Choose original in Finder") { store.reveal(r) }
@@ -212,6 +231,7 @@ struct ReferenceRow: View {
             .contextMenu {
                 Button("Show in Finder") { store.reveal(r) }
                 Button("Copy path") { store.copy([r]) }.disabled(!r.path.validPath)
+                Button("Compare…") { store.previewID = r.id; store.panel = .compare }.disabled(!r.markdown)
                 Button("Edit reference…") { store.editing = .reference(r) }
                 Divider()
                 Menu("Add to collection") {

@@ -15,6 +15,8 @@ enum Editor: Identifiable {
 final class Store: ObservableObject {
     @Published private(set) var library = Library()
     @Published var filter = Filter.all
+    @Published var panel: Panel?
+    @Published var mapping = false
     @Published var search = ""
     @Published var previewID: String?
     @Published var showingActivity = false
@@ -54,6 +56,7 @@ final class Store: ObservableObject {
     }
 
     func navigate(_ choice: Filter = .all) {
+        mapping = false
         previewID = nil
         filter = choice
         search = ""
@@ -178,14 +181,16 @@ final class Store: ObservableObject {
 
     @MainActor
     func checkModifications() async -> Bool {
-        let files = library.references.filter { $0.markdown && $0.path.validPath }
-        let stamps = await Task.detached(priority:.utility) {
-            files.compactMap { r in MarkdownFile.modified(r.path).map { (r.id, $0) } }
+        let files = library.references.filter { $0.path.validPath }
+        let (stamps,broken) = await Task.detached(priority:.utility) {
+            let dates = files.filter(\.markdown).compactMap { r in MarkdownFile.modified(r.path).map { (r.id, $0) } }
+            let broken = files.filter { !$0.markdown && (try? $0.target()) == nil }.map(\.id)
+            return (dates,broken)
         }.value
         if Task.isCancelled { return false }
         let dates = Dictionary(uniqueKeysWithValues: stamps)
         let paths = Dictionary(uniqueKeysWithValues:files.map { ($0.id,$0.path) })
-        let missing = Set(paths.keys).subtracting(dates.keys)
+        let missing = Set(files.filter(\.markdown).map(\.id)).subtracting(dates.keys).union(broken)
         if unavailable != missing { unavailable = missing }
         var next = library
         for i in next.references.indices {
@@ -206,7 +211,7 @@ final class Store: ObservableObject {
     func copyActivity(_ rows: [ActivityEntry]) {
         guard !rows.isEmpty else { return }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(rows.map(\.copyLine).joined(separator:"\n"),forType:.string)
+        NSPasteboard.general.setString(ActivityEntry.summary(rows),forType:.string)
         notify("Activity copied")
     }
 

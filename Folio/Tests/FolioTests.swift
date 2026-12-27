@@ -29,6 +29,14 @@ struct FolioTests {
         precondition(store.names.locations[second.id] == "Beacon/docs")
         precondition(store.names.siblings["agents.md"]?.count == 2)
 
+        let reply = "\(left.path) | Project notes | Project | Claude, Codex | Rules | \(right.path) | Atlas"
+        let found = Discovery.parse([reply,reply,"Unknown.md | Notes | Folder | Claude | Docs | | "].joined(separator:"\n"))
+        precondition(found.count == 2 && found[0].available && !found[1].available)
+        let imported = found[0].file
+        precondition(imported.matchesRule("AI tool · Codex"))
+        precondition(imported.matchesRule("Filename · agents"))
+        precondition(imported.instructions(in:[second]) == [second])
+        precondition(!Filter.shared.matches(imported))
         let initial = MarkdownFile.modified(left.path)!
         let preview = try MarkdownFile.preview(first)
         precondition(preview == "# Project instructions\n" && MarkdownFile.modified(left.path) == initial)
@@ -48,6 +56,8 @@ struct FolioTests {
         precondition(store.library.references[1].history?.changes == [])
         let jira = ActivityEntry(file:recorded,date:changedDate,index:0)
         precondition(jira.copyLine.contains("DEMO-123") && jira.copyLine.hasSuffix(left.path))
+        precondition(ActivityEntry.summary([jira]).contains("DEMO-123"))
+        precondition(recorded.matchesRule("Days · 7"))
         store.undo()
         precondition(store.library.references[0].description.isEmpty && store.library.references[0].history == recorded.history)
         let reopened = Store(url:location)
@@ -113,6 +123,7 @@ struct FolioTests {
             $0.favorite = true; $0.tags = ["Today","Writing"]; $0.notes = "Testing search"
         }
         let lib = s.library
+        precondition(lib.filtered(.shared,query:"").count == 1)
         precondition(lib.filtered(.favorites,query:"Testing skills").count == 1)
         precondition(lib.filtered(.tag("Today"),query:"").count == 1)
         precondition(lib.sections(lib.references,by:.filename,includeEmpty:false).first(where:{$0.title == "STATUS.md"})?.rows.count == 2)

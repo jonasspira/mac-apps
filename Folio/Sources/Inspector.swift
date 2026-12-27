@@ -3,16 +3,11 @@ import SwiftUI
 struct Inspector: View {
     @EnvironmentObject var store: Store
     let file: Reference
-    @State private var text = ""
+    @AppStorage("formatted") var formatted = false
+    @State private var hierarchy = false
     @State private var showHistory = false
     @State private var relatedOpen = false
     private var peers: [Reference] { store.names.siblings[file.filename.lowercased()] ?? [] }
-    private var refreshKey: PreviewKey {
-        PreviewKey(id:file.id,path:file.path,date:file.history?.latest,missing:store.unavailable.contains(file.id))
-    }
-    private struct PreviewKey: Equatable {
-        let id: String, path: String, date: Date?, missing: Bool
-    }
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
             HStack {
@@ -27,6 +22,28 @@ struct Inspector: View {
             HStack {
                 Button("Edit details…") { store.editing = .reference(file) }
                 Button("Show in Finder") { store.reveal(file) }
+            }
+            if !file.folderIds.isEmpty || !file.tags.isEmpty {
+                ScrollView(.horizontal,showsIndicators:false) {
+                    HStack {
+                        ForEach(file.folderIds.compactMap(store.library.folder)) { group in
+                            Button(group.name) { store.navigate(.collection(group.id)) }
+                                .buttonStyle(.plain).padding(5).background(Color.palette[group.color].opacity(0.28),in:Capsule())
+                        }
+                        ForEach(file.tags,id:\.self) { tag in Text(tag).foregroundStyle(Color.link) }
+                    }.font(.caption)
+                }.fixedSize(horizontal:false,vertical:true)
+            }
+            DisclosureGroup("Instruction hierarchy",isExpanded:$hierarchy) {
+                ScrollView {
+                    VStack(alignment:.leading) {
+                        Text("Possible rules by folder and reported imports").font(.caption)
+                        ForEach(file.instructions(in:store.library.references)) { rule in
+                            Button(rule.subtitle) { store.previewID = rule.id }.buttonStyle(.link)
+                        }
+                        if file.notes.hasPrefix("Imports ") { Text(file.notes).textSelection(.enabled) }
+                    }
+                }.frame(maxHeight:90)
             }
             if peers.count > 1 {
                 DisclosureGroup("\(peers.count) files named \(file.filename)",isExpanded:$relatedOpen) {
@@ -53,22 +70,14 @@ struct Inspector: View {
             if showHistory {
                 LogView(files:[file],global:false)
             } else {
-                ScrollView {
-                    Text(verbatim:text).font(.system(size:13,design:.monospaced)).lineSpacing(3)
-                        .textSelection(.enabled).frame(maxWidth:.infinity,alignment:.topLeading)
-                        .padding(12)
-                }.frame(maxWidth:.infinity,maxHeight:.infinity).background(Color.raised,in:.rect(cornerRadius:7))
-                .task(id:refreshKey) {
-                    text = "Loading…"
-                    let result: String
-                    if file.isFolder { result = "Folder reference. Use Show in Finder to view its contents." }
-                    else if !file.markdown { result = "Select a Markdown file to preview its text." }
-                    else if !file.path.validPath { result = "Choose the original in Edit details to preview this file." }
-                    else { result = await Task.detached(priority:.userInitiated) {
-                        do { return try MarkdownFile.preview(file) } catch { return error.localizedDescription }
-                    }.value }
-                    if !Task.isCancelled { text = result }
-                }
+                if file.markdown {
+                    HStack {
+                        Toggle("Formatted",isOn:$formatted).toggleStyle(.checkbox)
+                        Spacer()
+                        Button("Compare…") { store.panel = .compare }
+                    }
+                    PreviewPane(file:file,formatted:formatted).id(store.unavailable.contains(file.id))
+                } else { Text("Use Show in Finder to view this item.") }
             }
         }.padding(16).frame(minWidth:280,idealWidth:340,maxWidth:480,maxHeight:.infinity,alignment:.topLeading)
             .background(Color.rail)
@@ -80,17 +89,18 @@ struct LogView: View {
     let files: [Reference]
     let global: Bool
     @State private var range = "All dates"
+    @State private var customDay = Date()
     @State private var query = ""
     @State private var copied = false
     var entries: [ActivityEntry] {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for:Date())
-        let start = range == "Today" ? today : range == "Last 7 days" ? calendar.date(byAdding:.day,value:-6,to:today)! : .distantPast
+        let start = range == "Date" ? calendar.startOfDay(for:customDay) : range == "Today" ? today : range == "Last 7 days" ? calendar.date(byAdding:.day,value:-6,to:today)! : .distantPast
         return files.filter { r in
             query.isEmpty || ([r.path,r.name,r.description] + r.tags).contains { $0.localizedCaseInsensitiveContains(query) }
         }.flatMap { file in
             (file.history?.changes ?? []).enumerated().compactMap { index, date -> ActivityEntry? in
-                date >= start ? ActivityEntry(file:file,date:date,index:index) : nil
+                date >= start && (range != "Date" || calendar.isDate(date,inSameDayAs:customDay)) ? ActivityEntry(file:file,date:date,index:index) : nil
             }
         }.sorted { $0.date > $1.date }
     }
@@ -100,11 +110,12 @@ struct LogView: View {
             if global { TextField("Filter by file, purpose or tag",text:$query).textFieldStyle(.roundedBorder) }
             HStack {
                 Picker("Dates",selection:$range) {
-                    ForEach(["Today","Last 7 days","All dates"],id:\.self) { Text($0) }
+                    ForEach(["Today","Last 7 days","Date","All dates"],id:\.self) { Text($0) }
                 }.labelsHidden().fixedSize()
                 Spacer()
                 Button(copied ? "Copied" : "Copy for Jira") { store.copyActivity(rows); copied = true }.disabled(rows.isEmpty)
             }
+            if range == "Date" { DatePicker("Activity on",selection:$customDay,displayedComponents:.date) }
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:10) {
                     if rows.isEmpty {
