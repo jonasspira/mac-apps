@@ -2,16 +2,26 @@
 
 Folio keeps a visual library of file and folder references on your Mac. Preview Markdown, group files into collections and reveal originals in Finder.
 
-## [Download Folio 2.0.0 for Mac (.dmg)](https://github.com/jonasspira/mac-apps/releases/download/folio-v2.0.0/Folio.dmg)
+## [Download Folio 3.0.0 for Mac (.dmg)](https://github.com/jonasspira/mac-apps/releases/download/folio-v3.0.0/Folio.dmg)
 
 Requires an Apple silicon Mac running macOS 14 or later. Install directly in Finder.
 
-1. If you’re upgrading, quit Folio first. To keep a v1-compatible copy of your library, choose **Export backup** before you quit.
+1. If you’re upgrading, quit Folio first. To keep a pre-upgrade copy of your library, choose **Export backup** before you quit.
 2. Double-click **Folio.dmg** in Downloads.
 3. Drag **Folio** onto the **Applications** shortcut in the window that opens. Choose **Replace** if you’re upgrading.
 4. Eject **Folio** in Finder, then open **Folio** from Applications. It opens your existing library automatically.
 
 This build is signed locally and Apple hasn’t notarized it. If macOS asks for approval, see [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445). On a managed Mac, contact IT if the download or installation is blocked.
+
+## New in Folio 3
+
+- Choose **Theme** for Default, Midnight, Ember, Forest or Graphite. Each has a dark background. Appearance and smart collections are saved on this Mac.
+- Open **Shared files** to see references in multiple collections. Click the colored dots to open **Map**. Zoom with the slider, click a collection to focus, or click a file to preview it. Collection labels in the inspector open that collection.
+- Choose **Copy discovery prompt** and paste it into an assistant with access to your project. Choose **AI Discovery → Paste results → Review**. Select verified new paths and a destination collection. The suggestion column is advisory. Existing references are skipped. The assistant can report only what it can access. Folio stores purpose, scope, tool tags, project and the reported import locally.
+- Open **Instruction hierarchy** or enable **Rules** in Map to explore potential instructions. Folio uses tracked parent folders, Global scope tags and reported imports. These links are hints. Actual rules depend on the assistant and workspace.
+- **Smart collections** saves a rule for a filename, path, tag, tool tag or number of days since modification. Use **Missing files** and **Show in Finder** to reconnect unavailable Markdown references. **Last 7 days** uses the latest known modification time.
+- In the inspector, use **Formatted** for headings, bullets and inline styling or **Compare** to read two files side by side. Press **Command+K** for commands, collections and files. **Command+F** focuses search.
+- **Copy for Jira** groups observed saves by day, project and issue. Add a tag like `Project: Atlas` and a key like `DOC-123` in tags or purpose. The parent folder supplies the default project.
 
 ## Start a library
 
@@ -23,7 +33,7 @@ Folder drops add a single reference. Folio previews the selected Markdown file a
 
 Switch between Board and List. Board can group by collection, tag, filename or location. Search includes names, paths, notes, descriptions, tags and collections. Select lets you copy several paths, one per line. Right-click a reference for more actions. Use Edit → Undo last library change to undo the most recent saved change during the current session.
 
-## Version 2
+## Activity and backups
 
 Collections carry their chosen color across the board. Files with matching names show distinguishing folder labels. Select one and expand the list of matching files to switch between them. Use the purpose field to explain each file’s job or add a Jira issue key.
 
@@ -43,7 +53,7 @@ The library lives in `~/Library/Application Support/Folio/Library.json`. Use Exp
 
 ## Build from source (optional)
 
-The release also includes [just the Folio source](https://github.com/jonasspira/mac-apps/releases/download/folio-v2.0.0/Folio-2.0.0-source.zip). Unzip it to get the Folio folder.
+The release also includes [just the Folio source](https://github.com/jonasspira/mac-apps/releases/download/folio-v3.0.0/Folio-3.0.0-source.zip). Unzip it to get the Folio folder.
 
 On an Apple silicon Mac with Xcode command line tools, run `./build.sh` from this folder. Open `build/Folio.app`. The build signs locally and does not install or replace anything in Applications. Run `./test.sh` for temporary-file tests.
 

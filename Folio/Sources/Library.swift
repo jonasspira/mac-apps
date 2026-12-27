@@ -148,11 +148,21 @@ struct Library: Codable, Equatable {
     }
 }
 
+enum Panel: String, Identifiable {
+    case discovery, commands, compare, smart, themes
+    var id: String { rawValue }
+}
+
 enum Filter: Equatable {
+    case shared, recent, missing, smart(String)
     case all, favorites, unsorted, collection(String), tag(String)
     var folder: String? { if case .collection(let id) = self { return id }; return nil }
     func title(in library: Library) -> String {
         switch self {
+        case .shared: return "Shared files"
+        case .recent: return "Last 7 days"
+        case .missing: return "Missing files"
+        case .smart(let rule): return rule
         case .all: return "All references"
         case .favorites: return "Favorites"
         case .unsorted: return "Unsorted"
@@ -162,6 +172,10 @@ enum Filter: Equatable {
     }
     func matches(_ r: Reference) -> Bool {
         switch self {
+        case .shared: return r.folderIds.count > 1
+        case .missing: return true
+        case .recent: return Calendar.current.date(byAdding:.day,value:-7,to:Date())! <= (r.history?.latest ?? .distantPast)
+        case .smart(let rule): return r.matchesRule(rule)
         case .all: return true
         case .favorites: return r.favorite
         case .unsorted: return r.folderIds.isEmpty
